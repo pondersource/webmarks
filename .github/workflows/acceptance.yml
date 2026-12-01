@@ -28,6 +28,6 @@ jobs:
         with:
           name: webmarks-embedded-bundle
           path: |
-            tmp/embedded/webmarks-0.2.0.js
+            tmp/embedded/webmarks-0.2.0.js*
             acceptance/test-results/
           if-no-files-found: error

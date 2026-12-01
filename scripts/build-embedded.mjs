@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import webpack from 'webpack';
@@ -57,6 +57,8 @@ try {
       });
     });
   });
+  const notices = (await readdir(join(dist, 'assets'))).filter(file => file.endsWith('.LICENSE.txt')).sort();
+  await writeFile(output + '.LICENSE.txt', notices.map(file => file + '\n\n' + read(join('assets', file))).join('\n\n'));
 } finally {
   await rm(dist, { recursive: true, force: true });
 }
