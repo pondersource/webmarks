@@ -1,8 +1,15 @@
 'use strict';
 
 const EmberApp = require('ember-cli/lib/broccoli/ember-app');
+const mergeTrees = require('ember-cli/lib/broccoli/merge-trees');
 
 module.exports = function(defaults) {
+  const atomic = process.env.WEBMARKS_ATOMIC === 'true';
+  const atomicOptions = atomic ? {
+    autoRun: false,
+    fingerprint: { enabled: false },
+    trees: { app: mergeTrees(['app', 'drive/app'], { overwrite: true }) },
+  } : {};
   let app = new EmberApp(defaults, {
     fingerprint: {
       exclude: [
@@ -18,7 +25,8 @@ module.exports = function(defaults) {
         'assets/**/*',
         '*.png'
       ],
-    }
+    },
+    ...atomicOptions,
   });
 
   // Use `app.import` to add additional libraries to the generated
