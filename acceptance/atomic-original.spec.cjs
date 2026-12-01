@@ -63,15 +63,15 @@ await (${mount})(${JSON.stringify(rows).replace(/</g, '\\u003c')});
   await frame.locator('#title').fill('Atomic docs');
   await frame.locator('#url').fill('https://docs.atomicdata.dev');
   await frame.locator('#tags').fill('docs, atomic');
-  await frame.locator('button[type="submit"]').click();
-  await frame.locator('h1 a').click();
+  await frame.getByRole('button', {name: 'Save', exact: true}).click();
+  await frame.locator('#bookmark-saved a').click();
   await expect(frame.getByRole('link', {name: 'Atomic docs'})).toBeVisible();
 
   await frame.locator('.bookmark .actions a').click();
   await frame.locator('#title').fill('Atomic documentation');
   await frame.locator('#url').fill('https://docs.atomicdata.dev/changed');
-  await frame.locator('button[type="submit"]').click();
-  await frame.locator('h1 a').click();
+  await frame.getByRole('button', {name: 'Save', exact: true}).click();
+  await frame.locator('#bookmark-saved a').click();
   await expect(frame.getByRole('link', {name: 'Atomic documentation'})).toBeVisible();
 
   const rows = await iframe.evaluate(el => new Promise(resolve => {
