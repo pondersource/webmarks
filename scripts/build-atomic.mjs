@@ -43,7 +43,8 @@ try {
   const declarations = { WEBMARKS_CONFIG: config, WEBMARKS_STYLES: css, WEBMARKS_SCRIPTS: scripts };
   const globals = Object.entries(declarations).map(([name, value]) => `const ${name} = ${JSON.stringify(value)};\n`);
   const entry = readFileSync('drive/entry.mjs', 'utf8').replace(/^import .*\n/, '');
-  const bundle = globals.join('') + readFileSync('drive/bookmarks.mjs', 'utf8').replace('export async', 'async') + entry;
+  const bookmarks = readFileSync('drive/bookmarks.mjs', 'utf8').replace(/^export /gm, '');
+  const bundle = globals.join('') + bookmarks + entry;
   if (Buffer.byteLength(bundle) > 5 * 1024 * 1024) throw new Error('Webmarks exceeds the Atomic app module limit.');
   writeFileSync(output, bundle);
 } finally {

@@ -16,8 +16,17 @@ export default Controller.extend({
 
   bookmarkletUsed: false,
 
+  showBookmarklet: computed('bookmarkletUsed', function() {
+    return !this.bookmarkletUsed && (!this.storage.atomic || Boolean(this.storage.atomicBookmarks.launchUrl));
+  }),
+
   bookmarkletLink: computed(function() {
-    return htmlSafe(`javascript:void(location.href="${window.location.origin}/archive/new/?url="+encodeURIComponent(location.href)+"&title="+encodeURIComponent(document.title))`);
+    const base = this.storage.atomic
+      ? this.storage.atomicBookmarks.launchUrl
+      : window.location.origin + '/archive/new/';
+    if (!base) return;
+    const capture = base + (base.includes('?') ? '&url=' : '?url=');
+    return htmlSafe(`javascript:void(location.href=${JSON.stringify(capture)}+encodeURIComponent(location.href)+"&title="+encodeURIComponent(document.title))`);
   }),
 
   actions: {

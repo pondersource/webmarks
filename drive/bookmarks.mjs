@@ -5,6 +5,14 @@ const name = core + 'name';
 const description = core + 'description';
 const prefix = 'webmarks-bookmark/v1:';
 
+export function bookmarkUrl(input) {
+  const parsed = new URL(input);
+  if (!['https:', 'http:'].includes(parsed.protocol) || parsed.username || parsed.password) {
+    throw new Error('Enter an HTTP or HTTPS URL without credentials.');
+  }
+  return parsed.href;
+}
+
 export async function openBookmarks(store) {
   const { table, rowClass } = await store.getData();
   if (!table || !rowClass) throw new Error('Webmarks needs a bookmarks table.');
@@ -46,14 +54,10 @@ export async function openBookmarks(store) {
     },
 
     async save(id, { title, url, description: notes = '', tags = [], createdAt }) {
-      const parsed = new URL(url);
-      if (!['https:', 'http:'].includes(parsed.protocol) || parsed.username || parsed.password) {
-        throw new Error('Enter an HTTP or HTTPS URL without credentials.');
-      }
       const existing = id ? await find(id) : undefined;
       const now = new Date().toISOString();
       const data = {
-        url: parsed.href,
+        url: bookmarkUrl(url),
         description: notes,
         tags,
         createdAt: existing?.bookmark.createdAt || createdAt || now,
