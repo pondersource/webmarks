@@ -9,6 +9,7 @@ import RemoteStorage from 'remotestoragejs';
 import { withChanges } from '@pondersource/rs-apps';
 import storageApiKeys from '../config/storage-providers';
 import { configureProviderRedirects } from '../utils/provider-redirects';
+import { connectHostedStorage } from '../utils/hosted-storage';
 import Widget from 'remotestorage-widget';
 import Bookmarks from 'remotestorage-module-bookmarks';
 
@@ -32,6 +33,11 @@ export default Service.extend(Evented, {
     this.set('archiveBookmarks', []);
 
     if (this.host) {
+      if (this.host.remoteStorage) {
+        const storage = connectHostedStorage(this.host.remoteStorage, this.bookmarkModules());
+        storage.access.claim('bookmarks', 'rw');
+        this.set('remoteStorage', storage);
+      }
       this.setProperties({ connecting: false, connected: true });
     } else if (config.environment !== 'test') {
       this.setupRemoteStorage();
@@ -70,13 +76,8 @@ export default Service.extend(Evented, {
    * @protected
    */
   fetchBookmarks() {
-    if (this.host) return this.host.archive.getAll();
-    let archive = this.remoteStorage.bookmarks.archive;
-
-    return new Promise((resolve/*, reject */) => {
-      archive.getAll(false).then(resolve);
-      // TODO add sync error handling
-    });
+    const archive = this.host?.archive ?? this.remoteStorage.bookmarks.archive;
+    return archive.getAll(false);
   },
 
   /**
@@ -129,7 +130,7 @@ export default Service.extend(Evented, {
   },
 
   storeBookmark(item) {
-    if (this.host) {
+    if (this.host?.archive) {
       return this.host.archive.save({ ...item.serialize, id: item.id }).then(bookmark => {
         const old = this.archiveBookmarks.findBy('id', bookmark.id);
         if (old) this.archiveBookmarks.removeObject(old);
@@ -151,17 +152,20 @@ export default Service.extend(Evented, {
         // Add new item to collection
         let newItem = Bookmark.create(bookmark);
         this.archiveBookmarks.pushObject(newItem);
-      })
-      .then(() => {
+        if (this.host) this.createTagListCache();
+
         // If the URL (and thus ID) was changed, delete the old document
-        return oldId ? this.remoteStorage.bookmarks.archive.remove(oldId)
-                     : Promise.resolve();
-      })
+        if (oldId && oldId !== bookmark.id) return this.remoteStorage.bookmarks.archive.remove(oldId);
+      });
+  },
+
+  bookmarkModules() {
+    return [withChanges(Bookmarks, 'onArchiveChange', 'archive/')];
   },
 
   setupRemoteStorage() {
     RemoteStorage.Atomic.loadSDK = window.loadPonderSourceAtomicSDK;
-    const remoteStorage = new RemoteStorage({modules: [withChanges(Bookmarks, 'onArchiveChange', 'archive/')]});
+    const remoteStorage = new RemoteStorage({modules: this.bookmarkModules()});
     this.set('remoteStorage', remoteStorage);
 
     remoteStorage.access.claim('bookmarks', 'rw');
