@@ -12,6 +12,7 @@ export default Controller.extend({
   url: null,
   description: null,
   showConfirmation: false,
+  saving: false,
 
   bookmarkletUsed: false,
 
@@ -21,15 +22,19 @@ export default Controller.extend({
 
   actions: {
 
-    commit () {
-      this.storage.storeBookmark(this.model)
-        .then(() => {
-          this.set('showConfirmation', true);
-        })
-        .catch(error => {
-          console.log('ERROR:');
-          console.log(error);
-        });
+    async commit() {
+      if (this.saving) return;
+      this.set('saving', true);
+
+      try {
+        await this.storage.storeBookmark(this.model);
+        this.set('showConfirmation', true);
+      } catch (error) {
+        console.log('ERROR:');
+        console.log(error);
+      } finally {
+        this.set('saving', false);
+      }
     },
 
     cancel () {
