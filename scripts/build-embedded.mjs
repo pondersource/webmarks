@@ -23,10 +23,10 @@ try {
   if (!config) throw new Error('Ember did not produce the Webmarks configuration.');
   function readAppAssets(pattern) {
     const matches = [...html.matchAll(pattern)];
-    if (matches.length !== 2) throw new Error('Expected the Webmarks and Ember vendor assets.');
+    if (matches.length < 2) throw new Error('Expected the Webmarks and Ember vendor assets.');
     return matches.map(([, file]) => read(file));
   }
-  const scripts = readAppAssets(/<script[^>]+src="\/?(assets\/(?:vendor|webmarks)[\w.-]*\.js)"/g);
+  const scripts = readAppAssets(/<script[^>]+src="\/?(assets\/[\w.-]+\.js)"/g);
   const styles = readAppAssets(/<link[^>]+href="\/?(assets\/(?:vendor|webmarks)[\w.-]*\.css)"/g)
     .join('\n').replace(/url\(images\/(ui-icons_[\w.-]+\.png)\)/g, (_, file) => {
       const image = readFileSync(join(project, 'vendor/jquery-ui/images', file));
