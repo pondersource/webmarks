@@ -21,8 +21,9 @@ async function mount(initialRows) {
 
   const store = {
     getData: async () => ({table, rowClass}),
-    query: async ({property, value}) =>
-      [...rows].filter(([, row]) => row[property] === value).map(([id]) => id),
+    query: async ({property, value, page, pageSize}) =>
+      [...rows].filter(([, row]) => row[property] === value)
+        .slice(page * pageSize, (page + 1) * pageSize).map(([id]) => id),
     getMany: async ids => ids.map(resource),
     getResource: async id => resource(id),
     newResource: async ({parent, isA, propVals}) => {

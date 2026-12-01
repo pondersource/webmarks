@@ -29,12 +29,13 @@ export async function openBookmarks(store) {
 
     archive: {
       async getAll() {
-        const ids = await store.query({ property: parent, value: table });
-        if (ids.length >= 500) throw new Error('Atomic returned the maximum of 500 bookmark rows.');
+        const pageSize = 100;
         const bookmarks = [];
-        for (let offset = 0; offset < ids.length; offset += 100) {
-          const rows = await store.getMany(ids.slice(offset, offset + 100));
+        for (let page = 0; ; page++) {
+          const ids = await store.query({ property: parent, value: table, page, pageSize });
+          const rows = await store.getMany(ids);
           bookmarks.push(...rows.map(read).filter(Boolean));
+          if (ids.length < pageSize) break;
         }
         return bookmarks;
       },
