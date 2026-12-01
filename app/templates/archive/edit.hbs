@@ -8,6 +8,7 @@
       </header>
 
       <BookmarkForm @bookmark={{model}} @availableTags={{availableTags}} @commit={{action "commit"}} @cancel={{action "cancel"}} @remove={{action "remove"}} />
+      {{#if formError}}<p role="alert">{{formError}}</p>{{/if}}
     </section>
   {{/if}}
 </div>

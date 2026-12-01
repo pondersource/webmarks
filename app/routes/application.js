@@ -8,6 +8,7 @@ export default Route.extend({
   storage: service(),
 
   beforeModel () {
+    if (this.storage.host) return;
     return new Promise(resolve => {
       this.storage.on('connectionStateReady', () => {
         resolve();

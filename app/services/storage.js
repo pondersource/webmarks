@@ -22,12 +22,18 @@ export default Service.extend(Evented, {
   bookmarksLoaded: false,
   tags: null,
 
+  get host() {
+    return window.webmarksHost;
+  },
+
   init() {
     this._super(...arguments);
 
     this.set('archiveBookmarks', []);
 
-    if (config.environment !== 'test') {
+    if (this.host) {
+      this.setProperties({ connecting: false, connected: true });
+    } else if (config.environment !== 'test') {
       this.setupRemoteStorage();
       this.setupConnectWidget();
       this.setupEventHandlers();
@@ -64,6 +70,7 @@ export default Service.extend(Evented, {
    * @protected
    */
   fetchBookmarks() {
+    if (this.host) return this.host.archive.getAll();
     let archive = this.remoteStorage.bookmarks.archive;
 
     return new Promise((resolve/*, reject */) => {
@@ -105,7 +112,7 @@ export default Service.extend(Evented, {
       });
       this.set('bookmarksLoaded', true);
       this.createTagListCache();
-      this.setupChangeHandler();
+      if (!this.host) this.setupChangeHandler();
 
       return archiveBookmarks;
     });
@@ -114,12 +121,23 @@ export default Service.extend(Evented, {
   removeBookmark(id) {
     let bookmark = this.archiveBookmarks.findBy('id', id);
 
-    return this.remoteStorage.bookmarks.archive.remove(id).then(() => {
+    const archive = this.host?.archive ?? this.remoteStorage.bookmarks.archive;
+    return archive.remove(id).then(() => {
       this.archiveBookmarks.removeObject(bookmark);
+      if (this.host) this.createTagListCache();
     });
   },
 
   storeBookmark(item) {
+    if (this.host) {
+      return this.host.archive.save({ ...item.serialize, id: item.id }).then(bookmark => {
+        const old = this.archiveBookmarks.findBy('id', bookmark.id);
+        if (old) this.archiveBookmarks.removeObject(old);
+        this.archiveBookmarks.pushObject(Bookmark.create(bookmark));
+        this.createTagListCache();
+      });
+    }
+
     let oldId = null;
     if (item.urlChanged) { oldId = item.id; }
 
@@ -260,6 +278,11 @@ export default Service.extend(Evented, {
                            .uniq()
                            .sort();
 
+    if (this.host) {
+      this.set('tags', tagList);
+      return;
+    }
+
     console.debug('[storage] Writing tag list to localStorage', JSON.stringify(tagList));
 
     try {
@@ -271,6 +294,7 @@ export default Service.extend(Evented, {
   },
 
   getTagListCache() {
+    if (this.host) return this.tags || [];
     let tagList = localStorage.getItem('webmarks:tags');
 
     if (isPresent(tagList)) {
