@@ -90,7 +90,7 @@ test('Webmarks saves and edits tagged bookmarks in Atomic’s sandbox', async ({
 });
 
 test('the original Webmarks interface opens, saves, edits and deletes inside the opaque frame', async ({ page }) => {
-    const source = readFileSync('../dist/webmarks-0.2.0.js', 'utf8');
+    const source = readFileSync('../tmp/embedded/webmarks-0.2.0.js', 'utf8');
     const payload = JSON.stringify(source).replace(/</g, '\\u003c');
     const document = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-demo' blob:; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'; form-action 'none'">
 <div id="root"></div><script type="module" nonce="demo">(${run})(${payload})</script>`;

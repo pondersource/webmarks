@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import webpack from 'webpack';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
-const output = resolve(process.argv[2] ?? join(project, 'dist/webmarks-0.2.0.js'));
+const output = resolve(process.argv[2] ?? join(project, 'tmp/embedded/webmarks-0.2.0.js'));
 const dist = await mkdtemp(join(tmpdir(), 'webmarks-ember-'));
 const read = (file, encoding = 'utf8') => readFileSync(join(dist, file), encoding);
 const asset = (file, type) => `data:${type};base64,${read(file, null).toString('base64')}`;
