@@ -48,9 +48,9 @@ function question(root, message, accept, field) {
 }
 
 export async function mountWebmarks({ root, store, assets, config, scripts, styles }) {
-  const archive = await openArchive(store);
   window.webmarksHost = {
-    archive,
+    archive: store.remoteStorage ? null : await openArchive(store),
+    remoteStorage: store.remoteStorage,
     assets,
     confirmDelete: message => question(root, message, 'Delete bookmark'),
   };
