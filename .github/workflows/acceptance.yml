@@ -24,7 +24,10 @@ jobs:
       - run: npx --prefix acceptance playwright install --with-deps chromium
       - run: npm --prefix acceptance test
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: webmarks-embedded-bundle
-          path: tmp/embedded/webmarks-0.2.0.js
+          path: |
+            tmp/embedded/webmarks-0.2.0.js
+            acceptance/test-results/
           if-no-files-found: error

@@ -39,7 +39,13 @@ function run(source) {
             const url = URL.createObjectURL(new Blob([source], {type: 'text/javascript'}));
             const {view} = await import(url);
             URL.revokeObjectURL(url);
-            await view({root: document.getElementById('root'), store});
+            try {
+                await view({root: document.getElementById('root'), store});
+            } catch (error) {
+                document.getElementById('root').textContent = error.message;
+                console.error(error.stack || error.message);
+                throw error;
+            }
         }
     });
 }
@@ -95,7 +101,13 @@ test('the original Webmarks interface opens, saves, edits and deletes inside the
     const document = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-demo' blob:; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'; form-action 'none'">
 <div id="root"></div><script type="module" nonce="demo">(${run})(${payload})</script>`;
     const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
+    page.on('pageerror', error => {
+        errors.push(error.message);
+        console.error(error);
+    });
+    page.on('console', message => {
+        if (message.type() === 'error') console.error(message.text());
+    });
     await page.setContent('<iframe id="app" width="1000" height="640" sandbox="allow-scripts"></iframe>');
     const iframe = page.locator('#app');
     const frame = page.frameLocator('#app');
@@ -122,7 +134,12 @@ test('the original Webmarks interface opens, saves, edits and deletes inside the
             }, {once: true});
             element.srcdoc = document;
         }), {document, rows});
-        await expect(frame.getByRole('link', {name: 'An existing bookmark'})).toBeVisible();
+        try {
+            await expect(frame.getByRole('link', {name: 'An existing bookmark'})).toBeVisible();
+        } catch (error) {
+            console.error(await frame.locator('#root').innerText({timeout: 1000}));
+            throw error;
+        }
     }
 
     await open(prototype);
