@@ -19,11 +19,14 @@ function run(source) {
     }
     const store = {
         getData: async () => ({table, rowClass}),
-        query: async ({property, value}) => [...rows].filter(([, row]) => row[property] === value).map(([key]) => key),
+        query: async ({property, value, page = 0, pageSize = 100}) => [...rows]
+            .filter(([, row]) => row[property] === value).slice(page * pageSize, (page + 1) * pageSize).map(([key]) => key),
         getResource: async subject => resource(subject),
         getMany: async subjects => subjects.map(resource),
         newResource: async ({parent, isA, propVals}) => {
-            rows.set(table + '/' + ++next, {...propVals, [core + 'parent']: parent, [core + 'isA']: isA});
+            const subject = table + '/' + ++next;
+            rows.set(subject, {...propVals, [core + 'parent']: parent, [core + 'isA']: isA});
+            return resource(subject);
         },
     };
 
@@ -83,5 +86,74 @@ test('Webmarks saves and edits tagged bookmarks in Atomic’s sandbox', async ({
     await expect(frame.getByRole('heading', {name: 'Atomic documentation'})).toBeVisible();
     await frame.getByLabel('Filter bookmarks').fill('other');
     await expect(frame.getByRole('heading', {name: 'Atomic documentation'})).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
+test('the original Webmarks interface opens, saves, edits and deletes inside the opaque frame', async ({ page }) => {
+    const source = readFileSync('../dist/webmarks-0.2.0.js', 'utf8');
+    const payload = JSON.stringify(source).replace(/</g, '\\u003c');
+    const document = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-demo' blob:; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'; form-action 'none'">
+<div id="root"></div><script type="module" nonce="demo">(${run})(${payload})</script>`;
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.setContent('<iframe id="app" width="1000" height="640" sandbox="allow-scripts"></iframe>');
+    const iframe = page.locator('#app');
+    const frame = page.frameLocator('#app');
+    const core = 'https://atomicdata.dev/properties/';
+    const prototype = [
+        ['https://example.test/bookmarks/1', {
+            [core + 'parent']: 'https://example.test/bookmarks',
+            [core + 'isA']: ['https://example.test/bookmarks/bookmark'],
+            [core + 'name']: 'An existing bookmark',
+            [core + 'description']: 'webmarks-bookmark/v1:' + JSON.stringify({
+                url: 'https://example.org/older',
+                description: 'Kept from the earlier bundle',
+                tags: ['reading'],
+                createdAt: '2026-11-01T10:00:00.000Z',
+            }),
+        }],
+    ];
+
+    async function open(rows) {
+        await iframe.evaluate((element, {document, rows}) => new Promise(resolve => {
+            element.addEventListener('load', () => {
+                element.contentWindow.postMessage(rows, '*');
+                resolve();
+            }, {once: true});
+            element.srcdoc = document;
+        }), {document, rows});
+        await expect(frame.getByRole('link', {name: 'An existing bookmark'})).toBeVisible();
+    }
+
+    await open(prototype);
+    expect(await frame.locator('html').evaluate(() => window.origin)).toBe('null');
+    await expect(frame.locator('#remotestorage-connect')).toHaveCount(0);
+    await frame.locator('#nav-new a').click();
+    await frame.locator('#title').fill('Read later');
+    await frame.locator('#url').fill('https://example.org/new');
+    await frame.locator('#tags').fill('reading, archive');
+    await frame.locator('#bookmark-new button[type="submit"]').click();
+    await frame.locator('#bookmark-saved a').click();
+    const bookmark = frame.locator('.bookmark').filter({ hasText: 'Read later' });
+    await expect(bookmark.locator('.tag')).toHaveText(['reading', 'archive']);
+    await bookmark.locator('.actions a').click();
+    await frame.locator('#title').fill('Read next week');
+    await frame.locator('#bookmark-edit button[type="submit"]').click();
+    await frame.locator('#bookmark-saved a').click();
+    const rows = await iframe.evaluate(element => new Promise(resolve => {
+        window.addEventListener('message', event => resolve(event.data), {once: true});
+        element.contentWindow.postMessage('snapshot', '*');
+    }));
+    expect(rows).toHaveLength(2);
+    await open(rows);
+    const updated = frame.getByRole('link', { name: 'Read next week' });
+    await updated.click();
+    await expect(frame.getByRole('textbox', { name: 'Bookmark URL' })).toHaveValue('https://example.org/new');
+    await frame.getByRole('button', { name: 'Close', exact: true }).click();
+    await frame.locator('.bookmark').filter({ hasText: 'Read next week' }).locator('.actions a').click();
+    await frame.locator('#bookmark-edit .button-danger').click();
+    await frame.getByRole('button', { name: 'Delete bookmark', exact: true }).click();
+    await frame.locator('#bookmark-saved a').click();
+    await expect(updated).toHaveCount(0);
     expect(errors).toEqual([]);
 });

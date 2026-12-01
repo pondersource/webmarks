@@ -8,17 +8,17 @@ var ArchiveEditController = ArchiveNewController.extend({
 
   actions: {
 
-    remove: function(item) {
-      if (!confirm(this.i18n.t('bookmark.edit.form.confirmDeletion'))) { return false; }
-
-      this.storage.removeBookmark(item.id)
-        .then(() => {
-          this.set('showConfirmation', true);
-        })
-        .catch(error => {
-          console.log('ERROR:');
-          console.log(error);
-        });
+    async remove(item) {
+      const message = String(this.i18n.t('bookmark.edit.form.confirmDeletion'));
+      const confirmed = this.storage.host ? await this.storage.host.confirmDelete(message) : confirm(message);
+      if (!confirmed) return;
+      this.set('formError', '');
+      try {
+        await this.storage.removeBookmark(item.id);
+        this.set('showConfirmation', true);
+      } catch (error) {
+        this.set('formError', error.message);
+      }
     }
 
   }

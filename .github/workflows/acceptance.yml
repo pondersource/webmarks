@@ -19,6 +19,7 @@ jobs:
             package-lock.json
             acceptance/package-lock.json
       - run: npm ci
+      - run: node scripts/build-embedded.mjs
       - run: npm ci --prefix acceptance
       - run: npx --prefix acceptance playwright install --with-deps chromium
       - run: npm --prefix acceptance test

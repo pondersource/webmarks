@@ -24,7 +24,7 @@ export default Route.extend({
   },
 
   resetController (controller) {
-    controller.set('showConfirmation', false);
+    controller.setProperties({ showConfirmation: false, formError: '' });
   }
 
 });

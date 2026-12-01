@@ -59,7 +59,7 @@ export default Route.extend({
   resetController (controller) {
     let queryParams = controller.queryParams;
     queryParams.forEach(param => controller.set(param, null));
-    controller.set('showConfirmation', false);
+    controller.setProperties({ showConfirmation: false, formError: '', bookmarkletUsed: false });
   }
 
 });

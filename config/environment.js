@@ -50,5 +50,11 @@ module.exports = function(environment) {
     // here you can enable a production-specific feature
   }
 
+  if (process.env.WEBMARKS_EMBEDDED === 'true') {
+    ENV.locationType = 'none';
+    ENV.APP.rootElement = '#webmarks-app';
+    ENV.APP.autoboot = false;
+  }
+
   return ENV;
 };
