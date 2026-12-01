@@ -9,7 +9,6 @@ import RemoteStorage from 'remotestoragejs';
 import { withChanges } from '@pondersource/rs-apps';
 import storageApiKeys from '../config/storage-providers';
 import { configureProviderRedirects } from '../utils/provider-redirects';
-import { connectHostedStorage } from '../utils/hosted-storage';
 import Widget from 'remotestorage-widget';
 import Bookmarks from 'remotestorage-module-bookmarks';
 
@@ -34,8 +33,7 @@ export default Service.extend(Evented, {
 
     if (this.host) {
       if (this.host.remoteStorage) {
-        const storage = connectHostedStorage(this.host.remoteStorage, this.bookmarkModules());
-        storage.access.claim('bookmarks', 'rw');
+        const storage = this.host.remoteStorage.connect(RemoteStorage, this.bookmarkModules());
         this.set('remoteStorage', storage);
       }
       this.setProperties({ connecting: false, connected: true });
