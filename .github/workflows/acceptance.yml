@@ -21,4 +21,18 @@ jobs:
       - run: npm ci
       - run: npm ci --prefix acceptance
       - run: npx --prefix acceptance playwright install --with-deps chromium
+      - run: npm run build:atomic
       - run: npm --prefix acceptance test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: webmarks-atomic-candidate
+          path: atomic/webmarks-0.2.0.js
+          if-no-files-found: error
+
+  atomic-iframe:
+    needs: webmarks
+    uses: pondersource/unhosted-app-test-suite/.github/workflows/atomic.yml@588cdc57fb431d5add91e5f2ba7cfb447f5467d3
+    with:
+      artifact: webmarks-atomic-candidate
+      bundle: webmarks-0.2.0.js
+      spec: acceptance/atomic-drive.host.ts

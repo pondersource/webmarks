@@ -46,9 +46,7 @@ export default Route.extend({
   },
 
   setupController (controller, bookmark) {
-    if (bookmark.title.length > 0) {
-      controller.set('bookmarkletUsed', true);
-    }
+    controller.set('bookmarkletUsed', Boolean(bookmark.title || bookmark.url));
 
     let tags = this.storage.getTagListCache();
     controller.set('availableTags', tags);
@@ -59,7 +57,7 @@ export default Route.extend({
   resetController (controller) {
     let queryParams = controller.queryParams;
     queryParams.forEach(param => controller.set(param, null));
-    controller.set('showConfirmation', false);
+    controller.setProperties({ showConfirmation: false, bookmarkletUsed: false });
   }
 
 });

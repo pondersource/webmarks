@@ -5,7 +5,7 @@ module.exports = function(environment) {
     modulePrefix: 'webmarks',
     environment,
     rootURL: '/',
-    locationType: 'auto',
+    locationType: process.env.WEBMARKS_ATOMIC === 'true' ? 'none' : 'auto',
     i18n: {
       defaultLocale: 'en'
     },
