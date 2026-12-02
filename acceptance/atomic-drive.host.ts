@@ -13,8 +13,8 @@ const integration = 'https://atomicdata.dev/integrations/properties/';
 
 test('installs the original Webmarks UI and reopens bookmarks from the same Atomic drive', async ({ page }, testInfo) => {
     test.setTimeout(150_000);
-    const path = process.env.WEBMARKS_ATOMIC_BUNDLE;
-    if (!path) throw new Error('Set WEBMARKS_ATOMIC_BUNDLE to the built Webmarks ES module.');
+    const path = process.env.APP_BUNDLE || process.env.WEBMARKS_ATOMIC_BUNDLE;
+    if (!path) throw new Error('Set APP_BUNDLE to the built Webmarks ES module.');
 
     const bundle = await readFile(path);
     const integrity = 'sha384-' + createHash('sha384').update(bundle).digest('base64');
