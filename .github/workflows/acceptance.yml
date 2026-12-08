@@ -31,7 +31,7 @@ jobs:
 
   atomic-iframe:
     needs: webmarks
-    uses: pondersource/unhosted-app-test-suite/.github/workflows/atomic.yml@588cdc57fb431d5add91e5f2ba7cfb447f5467d3
+    uses: pondersource/unhosted-app-test-suite/.github/workflows/atomic.yml@4a679e82e1f0e6ceaec1fdbdad095a3ac0090839
     with:
       artifact: webmarks-atomic-candidate
       bundle: webmarks-0.2.0.js
