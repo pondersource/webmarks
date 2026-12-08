@@ -23,6 +23,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build -- --environment=production
+      - run: npm run build:atomic
       - uses: actions/checkout@v4
         with:
           repository: pondersource/remotestorage.js

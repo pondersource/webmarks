@@ -1,4 +1,4 @@
-<form {{action "commit" on="submit"}}>
+<form {{action "commit" on="submit"}} {{on "keydown" (action "commitOnEnter")}}>
   <fieldset>
     <div class="control-group">
       <label for="title">{{t "bookmark.edit.form.title"}}</label>
@@ -18,7 +18,11 @@
     </div>
   </fieldset>
   <div class="controls">
-    <button type="submit" class="button button-primary">{{t "bookmark.edit.form.save"}}</button>
+    {{#if storage.atomic}}
+      <button type="button" class="button button-primary" {{action "commitFromFrame"}}>{{t "bookmark.edit.form.save"}}</button>
+    {{else}}
+      <button type="submit" class="button button-primary">{{t "bookmark.edit.form.save"}}</button>
+    {{/if}}
     <button {{action "cancel"}} class="button button-secondary">{{t "bookmark.edit.form.cancel"}}</button>
     {{#unless bookmark.isNew}}
       <button {{action "remove" bookmark}} class="button button-danger">{{t "bookmark.edit.form.delete"}}</button>

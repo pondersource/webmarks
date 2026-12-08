@@ -5,12 +5,7 @@ import { run } from '@ember/runloop';
 import { isEmpty, isPresent } from '@ember/utils';
 import config from 'webmarks/config/environment';
 import Bookmark from 'webmarks/models/bookmark';
-import RemoteStorage from 'remotestoragejs';
-import { withChanges } from '@pondersource/rs-apps';
-import storageApiKeys from '../config/storage-providers';
-import { configureProviderRedirects } from '../utils/provider-redirects';
-import Widget from 'remotestorage-widget';
-import Bookmarks from 'remotestorage-module-bookmarks';
+import connection from 'webmarks/utils/bookmark-connection';
 
 export default Service.extend(Evented, {
 
@@ -28,9 +23,7 @@ export default Service.extend(Evented, {
     this.set('archiveBookmarks', []);
 
     if (config.environment !== 'test') {
-      this.setupRemoteStorage();
-      this.setupConnectWidget();
-      this.setupEventHandlers();
+      this.setupConnection();
     }
   },
 
@@ -66,10 +59,7 @@ export default Service.extend(Evented, {
   fetchBookmarks() {
     let archive = this.remoteStorage.bookmarks.archive;
 
-    return new Promise((resolve/*, reject */) => {
-      archive.getAll(false).then(resolve);
-      // TODO add sync error handling
-    });
+    return archive.getAll(false);
   },
 
   /**
@@ -93,6 +83,7 @@ export default Service.extend(Evented, {
           title: bookmark.title,
           description: bookmark.description,
           tags: bookmark.tags,
+          updatedAt: bookmark.updatedAt,
           createdAt: bookmark.createdAt
         });
 
@@ -120,6 +111,14 @@ export default Service.extend(Evented, {
   },
 
   storeBookmark(item) {
+    if (this.atomic) {
+      return this.atomicBookmarks.save(item.id, item.serialize).then(bookmark => {
+        const existing = this.archiveBookmarks.findBy('id', bookmark.id);
+        if (existing) this.archiveBookmarks.removeObject(existing);
+        this.archiveBookmarks.pushObject(Bookmark.create(bookmark));
+      });
+    }
+
     let oldId = null;
     if (item.urlChanged) { oldId = item.id; }
 
@@ -139,33 +138,6 @@ export default Service.extend(Evented, {
         return oldId ? this.remoteStorage.bookmarks.archive.remove(oldId)
                      : Promise.resolve();
       })
-  },
-
-  setupRemoteStorage() {
-    RemoteStorage.Atomic.loadSDK = window.loadPonderSourceAtomicSDK;
-    const remoteStorage = new RemoteStorage({modules: [withChanges(Bookmarks, 'onArchiveChange', 'archive/')]});
-    this.set('remoteStorage', remoteStorage);
-
-    remoteStorage.access.claim('bookmarks', 'rw');
-    remoteStorage.caching.enable('/bookmarks/archive/');
-
-    remoteStorage.setApiKeys(storageApiKeys);
-
-    configureProviderRedirects(remoteStorage, '/archive');
-  },
-
-  setupConnectWidget() {
-    const widget = new Widget(this.remoteStorage, {
-      solidProviders: { allowAnyProvider: true },
-      domID: 'remotestorage-connect',
-      redirectUri: window.location.href,
-      modalBackdrop: true
-    });
-
-    // Attach widget to DOM
-    widget.attach();
-
-    this.set('widget', widget);
   },
 
   setupChangeHandler() {
@@ -289,12 +261,9 @@ export default Service.extend(Evented, {
       console.warn('[storage] Error deleting tag list from localStorage', e);
       return false;
     }
-  }
+  },
 
-  // TODO
-  // addToTagListCache() {
-  //
-  // }
+  ...connection
 
 });
 

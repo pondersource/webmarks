@@ -10,12 +10,12 @@
       <BookmarkForm @bookmark={{model}} @availableTags={{availableTags}} @commit={{action "commit"}} @cancel={{action "cancel"}} />
     </section>
 
-    {{#unless bookmarkletUsed}}
+    {{#if showBookmarklet}}
       <section id="bookmarklet">
         <h3>{{t "bookmark.new.bookmarklet.use_text"}}</h3>
         <p class="hint">{{t "bookmark.new.bookmarklet.drag_text"}}</p>
         <p><a href={{bookmarkletLink}} class="button">{{t "bookmark.new.bookmarklet.create_webmark"}}</a></p>
       </section>
-    {{/unless}}
+    {{/if}}
   {{/if}}
 </div>

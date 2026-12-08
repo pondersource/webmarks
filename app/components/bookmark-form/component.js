@@ -1,9 +1,16 @@
 import $ from 'jquery';
 import Component from '@ember/component';
 import { observer } from '@ember/object';
+import { inject as service } from '@ember/service';
 import { isEmpty } from '@ember/utils';
 
 export default Component.extend({
+
+  storage: service(),
+
+  commitFromFrame() {
+    if (this.element.querySelector('form').reportValidity()) this.commit();
+  },
 
   autofocusTitleField: function() {
     if (isEmpty(this.get('bookmark.title'))) {
@@ -65,6 +72,17 @@ export default Component.extend({
 
     commit() {
       this.commit();
+    },
+
+    commitFromFrame() {
+      this.commitFromFrame();
+    },
+
+    commitOnEnter(event) {
+      if (!this.storage.atomic || event.defaultPrevented || event.isComposing ||
+          event.key !== 'Enter' || !(event.target instanceof HTMLInputElement)) return;
+      event.preventDefault();
+      this.commitFromFrame();
     },
 
     cancel() {
