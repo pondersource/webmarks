@@ -20,6 +20,11 @@ export default Route.extend({
     return this.storage.getBookmark(params.bookmark_id);
   },
 
+  afterModel(model) {
+    // It was deleted, or belongs to a storage that is no longer connected
+    if (!model) { this.transitionTo('archive.index'); }
+  },
+
   activate() {
     this._super(...arguments);
     this.storage.on('versionShown', this, 'updateForm');
@@ -36,9 +41,10 @@ export default Route.extend({
     // clone the bookmark for editing so it's only persisted when
     // submitting the form
     let bookmark = Bookmark.create(model.getProperties(
-      'id', 'url', 'title', 'description', 'tags', 'createdAt', 'updatedAt'
+      'id', 'url', 'title', 'description', 'tags', 'createdAt', 'updatedAt', 'isNative', 'nativeId'
     ));
     bookmark.setProperties(formFields(model));
+    bookmark.set('original', bookmark.serialize);
     controller.set('unchanged', formFields(model));
     this._super(controller, bookmark);
   },
@@ -62,11 +68,15 @@ export default Route.extend({
     let latest = formFields(version);
     fields.reject(isChanged).forEach(name => model.set(name, latest[name]));
     model.setProperties({ createdAt: version.createdAt, updatedAt: version.updatedAt });
+    // Keeps the address, because the form still shows the one it was opened with
+    let { title, description, tags } = Bookmark.create(latest).serialize;
+    model.set('original', Object.assign({}, model.original, { title, description, tags }));
     this.controller.set('unchanged', latest);
   },
 
   resetController (controller) {
     controller.set('showConfirmation', false);
+    controller.set('saveFailed', false);
   }
 
 });

@@ -298,6 +298,18 @@ section#search {
   }
 }
 
+.notice {
+  padding: 1rem $paddingHorizontal;
+  background: $bodyBgColor;
+  border-bottom: 1px solid darken($bodyBgColor, 5%);
+  line-height: 1.5;
+
+  .button {
+    margin-left: 0.5rem;
+    cursor: pointer;
+  }
+}
+
 ul.bookmark-list {
   list-style: none;
   margin-bottom: 2rem;
@@ -324,6 +336,10 @@ li.bookmark {
       padding: 0 6px;
       background: #efefef;
       border-radius: 3px;
+    }
+
+    .error {
+      color: $darkRed;
     }
   }
 

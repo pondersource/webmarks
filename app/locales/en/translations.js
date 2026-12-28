@@ -18,6 +18,7 @@ export default {
     },
     edit: {
       header: 'Update bookmark',
+      saveFailed: 'Could not save this bookmark. Check your storage connection and try again.',
       form: {
         title: 'Title',
         url: 'URL',
@@ -28,6 +29,21 @@ export default {
         delete: 'Remove',
         confirmDeletion: 'Delete forever?'
       }
+    },
+    native: {
+      movable: {
+        one: '1 bookmark is saved in a format that only Webmarks reads. Other apps on your storage can use it once you move it.',
+        other: '{{count}} bookmarks are saved in a format that only Webmarks reads. Other apps on your storage can use them once you move them.'
+      },
+      move: 'Move',
+      moving: 'Moving your bookmarks. Keep this page open.',
+      stayed: {
+        one: '1 bookmark stayed as it was, because this storage could not hold everything in it.',
+        other: '{{count}} bookmarks stayed as they were, because this storage could not hold everything in them.'
+      },
+      unsent: 'Not sent to your storage yet',
+      saveError: 'Your storage refused this change',
+      notSynced: 'Could not reach your bookmarks:'
     },
     saved: {
       backToList: 'Back to list'

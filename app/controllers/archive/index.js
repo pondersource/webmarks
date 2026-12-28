@@ -19,17 +19,13 @@ export default Controller.extend({
   paginationItemsToLoad: 0,
   paginationItemObserved: null,
 
-  sortProperties: Object.freeze(['createdAt:desc']),
+  // Atomic does not tell when a bookmark was made
+  sortProperties: Object.freeze(['createdAt:desc', 'title']),
   sortedBookmarks: sort('model', 'sortProperties'),
 
   init() {
     this._super(...arguments);
     scheduleOnce('afterRender', this, 'createIntersectionObserver');
-    this.storage.on('disconnected', this.handleStorageDisconnect.bind(this));
-  },
-
-  handleStorageDisconnect: function() {
-    this.set('model', []);
   },
 
   filteredContent: computed('filterText', 'sortedBookmarks', function() {
@@ -88,6 +84,17 @@ export default Controller.extend({
     }, config);
 
     this.set('paginationObserver', observer);
+  },
+
+  actions: {
+
+    moveToNative() {
+      this.storage.moveToNative().catch(error => {
+        console.log('ERROR:');
+        console.log(error);
+      });
+    }
+
   }
 
 });

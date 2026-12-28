@@ -118,6 +118,11 @@ Webmarks passes the form values to the remoteStorage bookmarks module. The
 module stores a JSON object in `/bookmarks/archive/`, keyed by a hash of the
 target URL.
 
+On Solid, Linked Web Storage, NextGraph and Atomic, new bookmarks are saved in
+the format that other apps on that storage use instead. See
+[APP_NOTES.md](APP_NOTES.md#how-bookmarks-are-saved). The table below compares
+the archive with Solid.
+
 | Webmarks field | Solid bookmark representation | Vanilla Solid module |
 | --- | --- | --- |
 | `url` | `bookmark:recalls` with an IRI target | Reads and writes it as `link` |

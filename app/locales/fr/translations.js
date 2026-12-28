@@ -18,6 +18,7 @@ export default {
     },
     edit: {
       header: 'Modifier le favori',
+      saveFailed: 'Impossible d’enregistrer ce favori. Vérifie la connexion à ton stockage et réessaie.',
       form: {
         title: 'Titre',
         url: 'URL',
@@ -28,6 +29,21 @@ export default {
         delete: 'Supprimer',
         confirmDeletion: 'Supprimer pour toujours ?'
       }
+    },
+    native: {
+      movable: {
+        one: '1 favori est enregistré dans un format que seul Webmarks lit. Les autres applications de ton stockage pourront l’utiliser une fois déplacé.',
+        other: '{{count}} favoris sont enregistrés dans un format que seul Webmarks lit. Les autres applications de ton stockage pourront les utiliser une fois déplacés.'
+      },
+      move: 'Déplacer',
+      moving: 'Déplacement de tes favoris. Garde cette page ouverte.',
+      stayed: {
+        one: '1 favori est resté tel quel, car ce stockage n’a pas pu l’enregistrer en entier.',
+        other: '{{count}} favoris sont restés tels quels, car ce stockage n’a pas pu les enregistrer en entier.'
+      },
+      unsent: 'Pas encore envoyé à ton stockage',
+      saveError: 'Ton stockage a refusé cette modification',
+      notSynced: 'Tes favoris sont inaccessibles :'
     },
     saved: {
       backToList: 'Retour à la liste'
