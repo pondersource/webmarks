@@ -31,6 +31,13 @@ export default {
     },
     saved: {
       backToList: 'Back to list'
+    },
+    conflict: {
+      changed: '"{{title}}" was also changed on another device. That version is shown now.',
+      deleted: '"{{title}}" was deleted on another device.',
+      notRemoved: '"{{title}}" was changed on another device, so it was not removed.',
+      useMine: 'Use my version',
+      close: 'Close'
     }
   },
   links: {

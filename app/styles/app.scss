@@ -460,6 +460,46 @@ section#no-bookmarks {
   }
 }
 
+section#conflicts {
+  flex: 0 1 auto;
+  max-height: 40%;
+  overflow: auto;
+  background: $darkGrey;
+  color: $white;
+
+  .conflict {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 0.5rem 2rem;
+  }
+
+  p {
+    flex: 1 1 14rem;
+    margin: 0.5rem 1rem 0.5rem 0;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .close {
+    display: flex;
+    margin-left: 0.5rem;
+    padding: 0.5rem;
+    border: none;
+    background: transparent;
+
+    svg path {
+      fill: #ccc;
+    }
+
+    &:hover, &:focus {
+      svg path {
+        fill: $white;
+      }
+    }
+  }
+}
+
 $curve: cubic-bezier(0.650, 0.000, 0.450, 1.000);
 
 section#bookmark-saved {
@@ -718,6 +758,11 @@ body.about {
     p.learn_more {
       display: block;
     }
+  }
+
+  section#conflicts .conflict {
+    // The storage widget is in this corner
+    padding: 0.5rem 4rem 0.5rem $paddingHorizontal;
   }
 
   #bookmark-new, #bookmark-edit {

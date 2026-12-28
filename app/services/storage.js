@@ -11,6 +11,7 @@ import storageApiKeys from '../config/storage-providers';
 import { configureProviderRedirects } from '../utils/provider-redirects';
 import Widget from 'remotestorage-widget';
 import Bookmarks from 'remotestorage-module-bookmarks';
+import sameBookmark from '../utils/same-bookmark';
 
 export default Service.extend(Evented, {
 
@@ -21,11 +22,14 @@ export default Service.extend(Evented, {
   archiveBookmarks: null,
   bookmarksLoaded: false,
   tags: null,
+  // Changes made here that lost from a change on another device
+  conflicts: null,
 
   init() {
     this._super(...arguments);
 
     this.set('archiveBookmarks', []);
+    this.set('conflicts', []);
 
     if (config.environment !== 'test') {
       this.setupRemoteStorage();
@@ -104,8 +108,9 @@ export default Service.extend(Evented, {
         archiveBookmarks.pushObject(item);
       });
       this.set('bookmarksLoaded', true);
+      // These may have come in after the storage was read
+      this.conflicts.forEach(({ id, theirs }) => this.showVersion(id, theirs));
       this.createTagListCache();
-      this.setupChangeHandler();
 
       return archiveBookmarks;
     });
@@ -116,6 +121,7 @@ export default Service.extend(Evented, {
 
     return this.remoteStorage.bookmarks.archive.remove(id).then(() => {
       this.archiveBookmarks.removeObject(bookmark);
+      this.dismissConflict(id);
     });
   },
 
@@ -133,6 +139,7 @@ export default Service.extend(Evented, {
         // Add new item to collection
         let newItem = Bookmark.create(bookmark);
         this.archiveBookmarks.pushObject(newItem);
+        this.dismissConflict(bookmark.id);
       })
       .then(() => {
         // If the URL (and thus ID) was changed, delete the old document
@@ -152,6 +159,9 @@ export default Service.extend(Evented, {
     remoteStorage.setApiKeys(storageApiKeys);
 
     configureProviderRedirects(remoteStorage, '/archive');
+
+    // Before the bookmarks are loaded, because syncing starts earlier
+    this.setupChangeHandler();
   },
 
   setupConnectWidget() {
@@ -170,38 +180,70 @@ export default Service.extend(Evented, {
 
   setupChangeHandler() {
     this.remoteStorage.bookmarks.onArchiveChange((event) => {
+      if (!['remote', 'conflict'].includes(event.origin)) { return; }
+
       run(() => {
-        let archiveBookmarks = this.archiveBookmarks;
+        // rs.js uses undefined or false for a document that is not there
+        let mine = event.oldValue || null;
+        let theirs = event.newValue || null;
+        let { id } = theirs || mine;
 
-        if (!event.origin.match(/remote/)) { return; }
-        let item;
-
-        // New object coming in from remote
-        if (!event.oldValue && event.newValue) {
-          item = Bookmark.create(event.newValue);
-          let oldItem = archiveBookmarks.findBy('id', item.id);
-          if (oldItem) {
-            console.warn('Received change event for a new item that was already cached', oldItem, event);
-            archiveBookmarks.removeObject(oldItem);
-          }
-          archiveBookmarks.pushObject(item);
+        if (event.origin === 'conflict') {
+          this.addConflict(id, mine, theirs);
+        } else {
+          let conflict = this.conflicts.findBy('id', id);
+          if (conflict) { conflict.theirs = theirs; }
         }
 
-        // Object deleted on remote
-        if (event.oldValue && !event.newValue) {
-          item = archiveBookmarks.findBy('id', event.oldValue.id);
-          archiveBookmarks.removeObject(item);
-        }
-
-        // Object updated on remote
-        if (event.oldValue && event.newValue) {
-          item = Bookmark.create(event.newValue);
-          let oldItem = archiveBookmarks.findBy('id', item.id);
-          if (oldItem) { archiveBookmarks.removeObject(oldItem); }
-          archiveBookmarks.pushObject(item);
-        }
+        if (this.bookmarksLoaded) { this.showVersion(id, theirs); }
       });
     });
+  },
+
+  /**
+   * Shows a version of a bookmark that was not made in the form here
+   *
+   * @param {string} id
+   * @param {object|null} version - The document, or null when it was deleted
+   * @protected
+   */
+  showVersion(id, version) {
+    let oldItem = this.archiveBookmarks.findBy('id', id);
+    if (oldItem) { this.archiveBookmarks.removeObject(oldItem); }
+    if (version) { this.archiveBookmarks.pushObject(Bookmark.create(version)); }
+
+    this.trigger('versionShown', id, version);
+  },
+
+  /**
+   * Remembers that another device changed the same bookmark first. The storage
+   * keeps that version, so this one is only left here.
+   *
+   * @protected
+   */
+  addConflict(id, mine, theirs) {
+    this.dismissConflict(id);
+    if (sameBookmark(mine, theirs)) { return; }
+
+    this.conflicts.pushObject({
+      id, mine, theirs,
+      title: (mine || theirs).title,
+      message: !mine ? 'bookmark.conflict.notRemoved'
+                     : theirs ? 'bookmark.conflict.changed' : 'bookmark.conflict.deleted'
+    });
+  },
+
+  dismissConflict(id) {
+    this.conflicts.removeObjects(this.conflicts.filterBy('id', id));
+  },
+
+  /** Saves the version that lost again, over the one from the other device. */
+  useMyVersion(conflict) {
+    return this.remoteStorage.bookmarks.archive.store(Object.assign({}, conflict.mine))
+      .then(bookmark => {
+        this.dismissConflict(conflict.id);
+        this.showVersion(bookmark.id, bookmark);
+      });
   },
 
   setupEventHandlers() {
@@ -236,6 +278,7 @@ export default Service.extend(Evented, {
       this.trigger('disconnected');
 
       this.set('archiveBookmarks', []);
+      this.set('conflicts', []);
       this.deleteTagListCache();
     });
 

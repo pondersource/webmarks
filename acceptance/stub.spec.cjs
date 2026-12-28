@@ -138,8 +138,7 @@ test('the bookmarklet fills in the page that was open', async ({ page, storage }
   await expect.poll(() => storage.json(pathOf(docs.url))?.title).toBe('Docs');
 });
 
-// Opening the editor turns the tags of the bookmark in the list into text, and the list shows none until a reload.
-test.fixme('cancelling an edit keeps the tags in the list', async ({ page, storage }) => {
+test('cancelling an edit keeps the tags in the list', async ({ page, storage }) => {
   await storage.write(pathOf(docs.url), docs);
   await page.goto('/');
   await edit(page, 'Docs');
@@ -147,21 +146,107 @@ test.fixme('cancelling an edit keeps the tags in the list', async ({ page, stora
   await expect(item(page, 'Docs').locator('.tag')).toHaveText(['manual', 'reading']);
 });
 
-// The app skips the conflict event of rs.js, so the list shows the version that lost until a reload.
-test.fixme('a bookmark that changed elsewhere first shows that version', async ({ page, storage }) => {
+const notice = page => page.locator('#conflicts');
+
+async function showDocs(page, storage) {
   await storage.write(pathOf(docs.url), docs);
   await page.goto('/');
   await expect(item(page, 'Docs')).toBeVisible();
+}
+
+/** Lets another device change the bookmark while this one is offline. */
+async function changeElsewhere(storage, change) {
   storage.offline = true;
-  await storage.write(pathOf(docs.url), { ...docs, title: 'From elsewhere' });
+  await storage.write(pathOf(docs.url), { ...docs, ...change });
+}
+
+async function goOnline(storage) {
+  storage.offline = false;
+  await storage.notify();
+}
+
+test('a bookmark that changed elsewhere first shows that version', async ({ page, storage }) => {
+  await showDocs(page, storage);
+  await changeElsewhere(storage, { title: 'From elsewhere' });
+  await edit(page, 'Docs');
+  await field(page, 'Title').fill('From <i>here</i>');
+  await save(page);
+  await expect(item(page, 'From <i>here</i>')).toBeVisible();
+  await goOnline(storage);
+  await expect(item(page, 'From elsewhere')).toBeVisible();
+  await expect(items(page)).toHaveCount(1);
+  await expect(notice(page)).toContainText('"From <i>here</i>" was also changed on another device. That version is shown now.');
+  expect(storage.json(pathOf(docs.url)).title).toBe('From elsewhere');
+
+  await notice(page).getByRole('button', { name: 'Use my version' }).click();
+  await expect(item(page, 'From <i>here</i>')).toBeVisible();
+  await expect(items(page)).toHaveCount(1);
+  await expect(notice(page)).toBeEmpty();
+  await expect.poll(() => storage.json(pathOf(docs.url))).toEqual({ ...docs, title: 'From <i>here</i>', updatedAt: expect.any(String) });
+});
+
+test('a removed bookmark that changed elsewhere comes back', async ({ page, storage }) => {
+  await showDocs(page, storage);
+  await changeElsewhere(storage, { title: 'From elsewhere' });
+  await edit(page, 'Docs');
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Remove', exact: true }).click();
+  await page.getByRole('link', { name: 'Back to list' }).click();
+  await expect(items(page)).toHaveCount(0);
+  await goOnline(storage);
+  await expect(item(page, 'From elsewhere')).toBeVisible();
+  await expect(notice(page)).toContainText('"From elsewhere" was changed on another device, so it was not removed.');
+  await expect(notice(page).getByRole('button', { name: 'Use my version' })).toHaveCount(0);
+  await notice(page).getByRole('button', { name: 'Close' }).click();
+  await expect(notice(page)).toBeEmpty();
+});
+
+test('the same change on two devices gives no notice', async ({ page, storage }) => {
+  await showDocs(page, storage);
+  await changeElsewhere(storage, { title: 'Manual', updatedAt: '2026-02-03T04:05:06.000Z' });
+  await edit(page, 'Docs');
+  await field(page, 'Title').fill('Manual');
+  await save(page);
+  await goOnline(storage);
+  await expect(item(page, 'Manual')).toBeVisible();
+  await expect(notice(page)).toBeEmpty();
+});
+
+test('a conflict that comes up right after starting the app gives a notice', async ({ page, storage }) => {
+  await showDocs(page, storage);
+  await changeElsewhere(storage, { title: 'From elsewhere' });
   await edit(page, 'Docs');
   await field(page, 'Title').fill('From here');
   await save(page);
-  await expect(item(page, 'From here')).toBeVisible();
   storage.offline = false;
-  await storage.notify();
-  expect(storage.json(pathOf(docs.url)).title).toBe('From elsewhere');
+  await page.goto('/about');
+  await expect(notice(page)).toContainText('"From here" was also changed');
+  await page.getByRole('link', { name: 'Webmarks' }).first().click();
   await expect(item(page, 'From elsewhere')).toBeVisible();
+  await expect(items(page)).toHaveCount(1);
+});
+
+test('an open form follows changes from elsewhere, and keeps what was typed', async ({ page, storage }) => {
+  await showDocs(page, storage);
+  await changeElsewhere(storage, { title: 'From elsewhere', tags: ['new'] });
+  await edit(page, 'Docs');
+  await field(page, 'Title').fill('From here');
+  await save(page);
+  await edit(page, 'From here');
+  await field(page, 'Description').fill('Typing');
+  await goOnline(storage);
+  await expect(field(page, 'Title')).toHaveValue('From elsewhere');
+  await expect(field(page, 'Tags')).toHaveValue('new');
+  await expect(field(page, 'Description')).toHaveValue('Typing');
+
+  await save(page);
+  await expect(notice(page)).toBeEmpty();
+  await expect.poll(() => storage.json(pathOf(docs.url)))
+    .toMatchObject({ title: 'From elsewhere', tags: ['new'], description: 'Typing' });
+
+  await edit(page, 'From elsewhere');
+  await storage.remove(pathOf(docs.url));
+  await expect(page.getByRole('link', { name: 'Add the first one' })).toBeVisible();
 });
 
 test.describe('without a connection', () => {
