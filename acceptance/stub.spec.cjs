@@ -201,6 +201,24 @@ test('a removed bookmark that changed elsewhere comes back', async ({ page, stor
   await expect(notice(page)).toBeEmpty();
 });
 
+test('a changed bookmark that was removed elsewhere goes away, and can be put back', async ({ page, storage }) => {
+  await showDocs(page, storage);
+  storage.offline = true;
+  await storage.remove(pathOf(docs.url));
+  await edit(page, 'Docs');
+  await field(page, 'Title').fill('From here');
+  await save(page);
+  await goOnline(storage);
+  await expect(notice(page)).toContainText('"From here" was deleted on another device.');
+  await expect(items(page)).toHaveCount(0);
+  expect(storage.paths()).toEqual([]);
+
+  await notice(page).getByRole('button', { name: 'Use my version' }).click();
+  await expect(item(page, 'From here')).toBeVisible();
+  await expect(notice(page)).toBeEmpty();
+  await expect.poll(() => storage.json(pathOf(docs.url))?.title).toBe('From here');
+});
+
 test('the same change on two devices gives no notice', async ({ page, storage }) => {
   await showDocs(page, storage);
   await changeElsewhere(storage, { title: 'Manual', updatedAt: '2026-02-03T04:05:06.000Z' });
