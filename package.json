@@ -63,7 +63,7 @@
     "edition": "octane"
   },
   "dependencies": {
-    "@pondersource/bookmarks-native": "file:vendor/pondersource-bookmarks-native-0.2.0.tgz",
+    "@pondersource/bookmarks-native": "file:vendor/pondersource-bookmarks-native-0.2.1.tgz",
     "@pondersource/rs-apps": "file:vendor/pondersource-rs-apps-1.0.0.tgz",
     "moment": "^2.31.0",
     "remotestorage-module-bookmarks": "0.3.2",

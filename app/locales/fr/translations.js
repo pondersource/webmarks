@@ -42,7 +42,7 @@ export default {
         other: '{{count}} favoris sont restés tels quels, car ce stockage n’a pas pu les enregistrer en entier.'
       },
       unsent: 'Pas encore envoyé à ton stockage',
-      saveError: 'Ton stockage n’a pas pu l’enregistrer',
+      saveError: 'Ton stockage a refusé cette modification',
       notSynced: 'Tes favoris sont inaccessibles :'
     },
     saved: {

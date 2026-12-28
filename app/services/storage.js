@@ -187,12 +187,8 @@ export default Service.extend(Evented, {
     let archiveBookmarks = this.archiveBookmarks;
     let shown = new Map(archiveBookmarks.filterBy('isNative').map(item => [item.id, item]));
 
-    // Without a connection nothing can be sent, which says nothing about one bookmark
-    let unreachable = Boolean(this.nativeStatus && this.nativeStatus.error);
-
     this.set('nativeBackend', this.session && this.session.current ? this.session.backend : null);
     entries.forEach(entry => {
-      if (unreachable) { entry.error = undefined; }
       let item = shown.get(entry.id);
       if (item) {
         item.setProperties(toProperties(entry));

@@ -205,16 +205,13 @@ module('Unit | Service | storage with native bookmarks', function(hooks) {
     assert.equal(service.movableCount, 0);
   });
 
-  test('a bookmark only failed when the storage was there to refuse it', async function(assert) {
+  test('shows what the storage refused, and offers no move while it can not be reached', async function(assert) {
     let session = fakeSession('solid');
     session.entries.push({ id: 'new:1', record: { url, title: 'One' }, unsent: true, error: 'No' });
-    let { service } = await this.start(session);
-    assert.equal(service.archiveBookmarks[0].saveError, 'No');
+    let { service } = await this.start(session, [doc(url + '/archive')]);
+    assert.equal(service.archiveBookmarks.findBy('isNative').saveError, 'No');
+    assert.ok(service.canMove);
     service.set('nativeStatus', { connected: true, error: 'Failed to fetch' });
-    await service.refreshNativeBookmarks();
-
-    assert.equal(service.archiveBookmarks[0].saveError, null);
-    assert.ok(service.archiveBookmarks[0].unsent);
     assert.notOk(service.canMove);
   });
 

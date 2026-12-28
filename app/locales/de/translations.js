@@ -42,7 +42,7 @@ export default {
         other: '{{count}} Lesezeichen blieben, wie sie waren, weil dieser Speicher sie nicht vollständig speichern konnte.'
       },
       unsent: 'Noch nicht an deinen Speicher gesendet',
-      saveError: 'Dein Speicher konnte das nicht speichern',
+      saveError: 'Dein Speicher hat diese Änderung abgelehnt',
       notSynced: 'Deine Lesezeichen sind nicht erreichbar:'
     },
     saved: {

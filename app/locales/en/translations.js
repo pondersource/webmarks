@@ -42,7 +42,7 @@ export default {
         other: '{{count}} bookmarks stayed as they were, because this storage could not hold everything in them.'
       },
       unsent: 'Not sent to your storage yet',
-      saveError: 'Your storage could not save this',
+      saveError: 'Your storage refused this change',
       notSynced: 'Could not reach your bookmarks:'
     },
     saved: {
