@@ -18,6 +18,7 @@ export default {
     },
     edit: {
       header: 'Bookmark aktualisieren',
+      saveFailed: 'Dieses Lesezeichen konnte nicht gespeichert werden. Prüfe die Verbindung zu deinem Speicher und versuche es noch einmal.',
       form: {
         title: 'Titel',
         url: 'URL',
@@ -28,6 +29,21 @@ export default {
         delete: 'Löschen',
         confirmDeletion: 'Für immer löschen?'
       }
+    },
+    native: {
+      movable: {
+        one: '1 Lesezeichen ist in einem Format gespeichert, das nur Webmarks liest. Andere Apps auf deinem Speicher können es nutzen, sobald du es verschiebst.',
+        other: '{{count}} Lesezeichen sind in einem Format gespeichert, das nur Webmarks liest. Andere Apps auf deinem Speicher können sie nutzen, sobald du sie verschiebst.'
+      },
+      move: 'Verschieben',
+      moving: 'Deine Lesezeichen werden verschoben. Lass diese Seite offen.',
+      stayed: {
+        one: '1 Lesezeichen blieb, wie es war, weil dieser Speicher es nicht vollständig speichern konnte.',
+        other: '{{count}} Lesezeichen blieben, wie sie waren, weil dieser Speicher sie nicht vollständig speichern konnte.'
+      },
+      unsent: 'Noch nicht an deinen Speicher gesendet',
+      saveError: 'Dein Speicher konnte das nicht speichern',
+      notSynced: 'Deine Lesezeichen sind nicht erreichbar:'
     },
     saved: {
       backToList: 'Zurück zur Übersicht'

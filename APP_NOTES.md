@@ -15,3 +15,21 @@ Use Node.js 22 and `npm ci`.
 - `npm run build -- --environment=production`
 - `npm --prefix acceptance test` for syncing and the Atomic version;
   [README.md](README.md) says how to install it
+
+## How bookmarks are saved
+
+`app/services/storage.js` keeps one list from two places:
+
+- **The archive:** JSON documents in `/bookmarks/archive/`, with an id made
+  from the web address. This is what remoteStorage, Dropbox, Google Drive and
+  OneDrive use, and what older versions of Webmarks wrote everywhere.
+- **Native bookmarks:** the format that other apps on Solid, Linked Web
+  Storage, NextGraph and Atomic use, through `@pondersource/bookmarks-native`
+  (`isNative` on the model). New bookmarks go here when such a storage is
+  connected.
+
+Bookmarks stay where they are until the person presses Move. A document is only
+removed after its native bookmark was read back complete. One with a thumbnail,
+with an address that is not http(s), or with a date on Atomic has no complete
+native form and stays in the archive. The rules are in
+`app/utils/native-bookmarks.js`.

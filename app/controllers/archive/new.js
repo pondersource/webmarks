@@ -12,6 +12,7 @@ export default Controller.extend({
   url: null,
   description: null,
   showConfirmation: false,
+  saveFailed: false,
 
   bookmarkletUsed: false,
 
@@ -22,6 +23,7 @@ export default Controller.extend({
   actions: {
 
     commit () {
+      this.set('saveFailed', false);
       this.storage.storeBookmark(this.model)
         .then(() => {
           this.set('showConfirmation', true);
@@ -29,6 +31,7 @@ export default Controller.extend({
         .catch(error => {
           console.log('ERROR:');
           console.log(error);
+          this.set('saveFailed', true);
         });
     },
 

@@ -60,6 +60,7 @@ export default Route.extend({
     let queryParams = controller.queryParams;
     queryParams.forEach(param => controller.set(param, null));
     controller.set('showConfirmation', false);
+    controller.set('saveFailed', false);
   }
 
 });

@@ -9,6 +9,7 @@ var ArchiveEditController = ArchiveNewController.extend({
   actions: {
 
     remove: function(item) {
+      this.set('saveFailed', false);
       if (!confirm(this.i18n.t('bookmark.edit.form.confirmDeletion'))) { return false; }
 
       this.storage.removeBookmark(item.id)
@@ -18,6 +19,7 @@ var ArchiveEditController = ArchiveNewController.extend({
         .catch(error => {
           console.log('ERROR:');
           console.log(error);
+          this.set('saveFailed', true);
         });
     }
 
