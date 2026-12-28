@@ -2,8 +2,14 @@
 
 const EmberApp = require('ember-cli/lib/broccoli/ember-app');
 
+// The browser tests replace rs.js, see acceptance/rs-stub/README.md.
+const alias = process.env.RS_STUB ? { remotestoragejs$: require.resolve('./acceptance/rs-stub/index.mjs') } : {};
+
 module.exports = function(defaults) {
   let app = new EmberApp(defaults, {
+    autoImport: {
+      webpack: { resolve: { alias } },
+    },
     fingerprint: {
       exclude: [
         'icon_x64.png',
