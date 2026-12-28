@@ -1,0 +1,11 @@
+<section id="conflicts" role="status">
+  {{#each storage.conflicts as |conflict|}}
+    <div class="conflict">
+      <p>{{t conflict.message title=conflict.title}}</p>
+      {{#if conflict.mine}}
+        <button type="button" class="button button-primary" {{action "useMyVersion" conflict}}>{{t "bookmark.conflict.useMine"}}</button>
+      {{/if}}
+      <button type="button" class="close" aria-label={{t "bookmark.conflict.close"}} {{action "close" conflict}}><IconClear /></button>
+    </div>
+  {{/each}}
+</section>

@@ -226,4 +226,65 @@ module('Unit | Service | storage with native bookmarks', function(hooks) {
     assert.deepEqual(service.archiveBookmarks.mapBy('url'), [url + '/archive']);
     assert.equal(service.nativeBackend, null);
   });
+
+  test('both versions of a native bookmark that changed on two devices are in the list', async function(assert) {
+    let session = fakeSession('solid');
+    session.entries.push({ id: 'new:1', nativeId: 'https://pod.example/b#it', record: { url, title: 'Mine' }, unsent: true });
+    let { service } = await this.start(session);
+    // This is what the library does with them
+    session.entries[0].nativeId = 'https://pod.example/c#it';
+    session.entries.push({ id: 'other:1', nativeId: 'https://pod.example/b#it', record: { url, title: 'Theirs' } });
+    await service.refreshNativeBookmarks();
+
+    assert.deepEqual(service.archiveBookmarks.mapBy('title'), ['Mine', 'Theirs']);
+    assert.equal(service.conflicts.length, 0);
+  });
+
+  test('an open form of a native bookmark follows changes from elsewhere, and only sends what was typed', async function(assert) {
+    let session = fakeSession('solid');
+    session.entries.push({ id: 'b', nativeId: 'b', record: { url, title: 'One', tags: ['a, with a comma'] } });
+    let { service } = await this.start(session);
+    let route = this.owner.lookup('route:archive/edit');
+    let controller = route.controller = this.owner.lookup('controller:archive/edit');
+    route.setupController(controller, await service.getBookmark('b'));
+    route.activate();
+    controller.model.set('description', 'Typed');
+    session.entries[0].record = { url, title: 'Theirs', tags: ['new'] };
+    await service.refreshNativeBookmarks();
+    assert.equal(controller.model.title, 'Theirs');
+    assert.equal(controller.model.tags, 'new');
+    assert.equal(controller.model.description, 'Typed');
+
+    let sent;
+    let { update } = session.current;
+    session.current.update = (id, changes) => { sent = changes; return update(id, changes); };
+    await service.storeBookmark(controller.model);
+    assert.deepEqual(sent, { description: 'Typed' });
+
+    let shown = [];
+    route.transitionTo = name => shown.push(name);
+    await service.removeBookmark('b');
+    assert.deepEqual(shown, [], 'removing it here still shows the confirmation');
+    route.deactivate();
+  });
+
+  test('a document that was changed here and moved on another device can still get this version', async function(assert) {
+    let session = fakeSession('solid');
+    let mine = doc(url, { title: 'Mine' });
+    let { service, stored } = await this.start(session, [mine]);
+    stored.clear();
+    service.addConflict(mine.id, mine, null);
+    service.showVersion(mine.id, null);
+    assert.deepEqual(service.conflicts.mapBy('message'), ['bookmark.conflict.deleted']);
+
+    session.entries.push({ id: 'b', nativeId: 'b', record: { url, title: 'Title', description: 'Old' } });
+    await service.refreshNativeBookmarks();
+    assert.deepEqual(service.conflicts.mapBy('message'), ['bookmark.conflict.changed']);
+
+    await service.useMyVersion(service.conflicts[0]);
+    assert.deepEqual(session.entries.map(entry => entry.record), [{ url, title: 'Mine' }]);
+    assert.equal(stored.size, 0);
+    assert.deepEqual(service.archiveBookmarks.mapBy('title'), ['Mine']);
+    assert.equal(service.conflicts.length, 0);
+  });
 });

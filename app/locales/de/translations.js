@@ -47,6 +47,13 @@ export default {
     },
     saved: {
       backToList: 'Zurück zur Übersicht'
+    },
+    conflict: {
+      changed: '„{{title}}“ wurde auch auf einem anderen Gerät geändert. Jetzt wird diese Version angezeigt.',
+      deleted: '„{{title}}“ wurde auf einem anderen Gerät gelöscht.',
+      notRemoved: '„{{title}}“ wurde auf einem anderen Gerät geändert und deshalb nicht gelöscht.',
+      useMine: 'Meine Version verwenden',
+      close: 'Schließen'
     }
   },
   links: {
