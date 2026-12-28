@@ -13,6 +13,13 @@ export default EmberObject.extend({
   updatedAt: null,
   isNew: false,
   urlChanged: false,
+  // Has fields that this app does not show, such as a thumbnail
+  hasMore: false,
+  // Saved in the own format of the storage, see utils/native-bookmarks
+  isNative: false,
+  nativeId: null,
+  unsent: false,
+  saveError: null,
 
   init() {
     this._super(...arguments);

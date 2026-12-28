@@ -2,6 +2,22 @@
   <BookmarkSearch @filterText={{filterText}} @showSearch={{showSearchOnSmallScreen}} @autoFocusInput={{isLargeScreen}} />
 </section>
 <div id="content">
+  {{#if storage.nativeStatus.error}}
+    <p class="notice" role="status">{{t "bookmark.native.notSynced"}} {{storage.nativeStatus.error}}</p>
+  {{/if}}
+  {{#if storage.moving}}
+    <p class="notice" role="status">{{t "bookmark.native.moving"}}</p>
+  {{else}}
+    {{#if storage.stayedCount}}
+      <p class="notice" role="status">{{t "bookmark.native.stayed" count=storage.stayedCount}}</p>
+    {{/if}}
+    {{#if storage.canMove}}
+      <p id="move-bookmarks" class="notice">
+        {{t "bookmark.native.movable" count=storage.movableCount}}
+        <button type="button" class="button button-secondary" {{action "moveToNative"}}>{{t "bookmark.native.move"}}</button>
+      </p>
+    {{/if}}
+  {{/if}}
   {{#if model}}
     <ul class="bookmark-list">
       {{#if paginationActive}}

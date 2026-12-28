@@ -7,6 +7,10 @@
         <h2>{{t "bookmark.edit.header"}}</h2>
       </header>
 
+      {{#if saveFailed}}
+        <p class="notice" role="alert">{{t "bookmark.edit.saveFailed"}}</p>
+      {{/if}}
+
       <BookmarkForm @bookmark={{model}} @availableTags={{availableTags}} @commit={{action "commit"}} @cancel={{action "cancel"}} @remove={{action "remove"}} />
     </section>
   {{/if}}

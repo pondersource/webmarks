@@ -4,8 +4,10 @@
   </h4>
   <p class="meta">
     <span class="domain">{{item.domain}}</span>
-    &middot;
-    <span class="date">{{item.createdAtTimeAgo}}</span>
+    {{#if item.createdAt}}
+      &middot;
+      <span class="date">{{item.createdAtTimeAgo}}</span>
+    {{/if}}
     {{#if item.updatedAt}}
       ({{t "bookmark.index.updated"}} <span class="date">{{item.updatedAtTimeAgo}})</span>
     {{/if}}
@@ -14,6 +16,13 @@
       {{#each item.tags as |tag|}}
         <span class="tag">{{tag}}</span>
       {{/each}}
+    {{/if}}
+    {{#if item.saveError}}
+      &middot;
+      <span class="error" title={{item.saveError}}>{{t "bookmark.native.saveError"}}</span>
+    {{else if item.unsent}}
+      &middot;
+      <span class="unsent">{{t "bookmark.native.unsent"}}</span>
     {{/if}}
   </p>
   <div class="actions">
