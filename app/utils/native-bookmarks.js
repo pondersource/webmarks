@@ -18,14 +18,23 @@ export function isWebAddress(url) {
   }
 }
 
+/**
+ * The same moment in the notation that native bookmarks give back. A move
+ * compares the text, so another notation would look like a lost date. What is
+ * not a date stays as it is, for the storage to refuse.
+ */
+function toISODate(value) {
+  let date = new Date(value);
+  return isNaN(date) ? value : date.toISOString();
+}
+
 /** The fields of a document that have a value and a place in a native bookmark. */
-export function toRecord(doc, backend) {
+export function toRecord(doc) {
   let record = {};
   FIELDS.forEach(name => {
     if (!isBlank(doc[name])) { record[name] = doc[name]; }
   });
-  // Atomic keeps the time itself, and refuses one from an app.
-  if (backend === 'atomic') { delete record.createdAt; }
+  if (record.createdAt) { record.createdAt = toISODate(record.createdAt); }
   return record;
 }
 
@@ -35,8 +44,8 @@ export function hasMore(doc) {
 }
 
 /** Whether a bookmark can become a native one without losing anything. */
-export function isMovable({ url, createdAt, hasMore }, backend) {
-  return !hasMore && isWebAddress(url) && (backend !== 'atomic' || isBlank(createdAt));
+export function isMovable({ url, hasMore }) {
+  return !hasMore && isWebAddress(url);
 }
 
 /** The properties of the bookmark model for an entry of `session.current.list()`. */
