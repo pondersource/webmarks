@@ -32,7 +32,7 @@ Use Node.js 22 and `npm ci`.
   connected.
 
 Bookmarks stay where they are until the person presses Move. A document is only
-removed after its native bookmark was read back complete. One with a thumbnail,
-with an address that is not http(s), or with a date on Atomic has no complete
-native form and stays in the archive. The rules are in
-`app/utils/native-bookmarks.js`.
+removed after its native bookmark was read back complete. One with a thumbnail
+or with an address that is not http(s) has no complete native form and stays in
+the archive. The date it was made moves along, also on Atomic. The date of the
+last edit does not. The rules are in `app/utils/native-bookmarks.js`.

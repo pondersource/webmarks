@@ -37,9 +37,9 @@ export default Service.extend(Evented, {
   stayedCount: 0,
 
   /** How many bookmarks can be moved to the own format of the connected storage. */
-  movableCount: computed('nativeBackend', 'archiveBookmarks.@each.{isNative,hasMore,url,createdAt}', function() {
+  movableCount: computed('nativeBackend', 'archiveBookmarks.@each.{isNative,hasMore,url}', function() {
     if (!this.nativeBackend) { return 0; }
-    return this.archiveBookmarks.filter(item => !item.isNative && isMovable(item, this.nativeBackend)).length;
+    return this.archiveBookmarks.filter(item => !item.isNative && isMovable(item)).length;
   }),
 
   canMove: computed('movableCount', 'nativeStatus.{connected,error}', function() {
@@ -260,11 +260,11 @@ export default Service.extend(Evented, {
     if (!existing && same.length > 0) { return this.storeDocument(item); }
 
     let records = await this.nativeRecords();
-    let record = toRecord(item.serialize, this.session.backend);
+    let record = toRecord(item.serialize);
     if (existing) {
       await records.update(existing.id, record);
     } else {
-      if (this.session.backend !== 'atomic') { record.createdAt = new Date().toISOString(); }
+      record.createdAt = new Date().toISOString();
       await records.create(record);
     }
 
@@ -330,7 +330,7 @@ export default Service.extend(Evented, {
 
       for (let doc of await this.fetchBookmarks()) {
         if (records !== session.current) { return; }
-        if (await this.moveDocument(doc, records, session.backend)) {
+        if (await this.moveDocument(doc, records)) {
           await archive.remove(doc.id);
           let item = this.archiveBookmarks.findBy('id', doc.id);
           run(() => this.archiveBookmarks.removeObject(item));
@@ -347,11 +347,11 @@ export default Service.extend(Evented, {
   },
 
   /** Whether the document is now a native bookmark, and can be removed. */
-  async moveDocument(doc, records, backend) {
-    if (!isMovable({ url: doc.url, createdAt: doc.createdAt, hasMore: hasMore(doc) }, backend)) { return false; }
+  async moveDocument(doc, records) {
+    if (!isMovable({ url: doc.url, hasMore: hasMore(doc) })) { return false; }
 
     try {
-      await records.adopt(toRecord(doc, backend));
+      await records.adopt(toRecord(doc));
     } catch (error) {
       console.warn('[storage] A bookmark stayed in the archive', error);
       return false;

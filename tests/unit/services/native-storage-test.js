@@ -1,6 +1,7 @@
 import { module, test } from 'qunit';
 import { setupTest } from 'ember-qunit';
 import Bookmark from 'webmarks/models/bookmark';
+import { bookmarksSession } from '@pondersource/bookmarks-native/session';
 
 const url = 'https://example.org/one';
 
@@ -49,6 +50,48 @@ function fakeSession(backend, { refuse = () => false } = {}) {
   };
 }
 
+const ATOMIC = 'https://atomicdata.dev/properties/';
+
+/** The real @pondersource/bookmarks-native, on an Atomic store in memory. */
+async function atomicSession() {
+  let rows = new Map();
+  let resource = (subject, values) => ({
+    subject,
+    get: property => values[property],
+    set: async (property, value) => { values[property] = value; },
+    remove: property => { delete values[property]; },
+    save: async () => { rows.set(subject, Object.assign({}, values)); return 'persisted'; },
+    destroy: async () => { rows.delete(subject); }
+  });
+  let made = 0;
+  let store = {
+    async getResource(subject) {
+      if (!rows.has(subject)) { throw Object.assign(new Error('Not found'), { type: 'NotFound' }); }
+      return resource(subject, Object.assign({}, rows.get(subject)));
+    },
+    newResource: async ({ parent, isA, propVals }) => resource('did:ad:' + ++made,
+      Object.assign({ [ATOMIC + 'parent']: parent, [ATOMIC + 'isA']: isA }, propVals)),
+    query: async ({ property, value }) => [...rows.keys()]
+      .filter(subject => [].concat(rows.get(subject)[property]).includes(value))
+  };
+  let entries = new Map();
+  let keep = {
+    all: async () => [...entries.values()],
+    get: async id => entries.get(id),
+    async change(id, update) {
+      let next = update(entries.get(id));
+      if (next) { entries.set(id, next); } else { entries.delete(id); }
+      return next;
+    }
+  };
+  let session = bookmarksSession({
+    backend: 'atomic', connected: true, on() {}, removeEventListener() {},
+    atomic: { getNativeConnection: async () => ({ backend: 'atomic', store, parent: 'did:ad:drive' }) }
+  }, { keepFor: () => keep, storage: null });
+  await session.ready;
+  return { session, rows };
+}
+
 const doc = (address, fields) => Object.assign({
   id: 'id of ' + address, url: address, title: 'Title', description: '', createdAt: '2026-01-01T10:00:00.000Z'
 }, fields);
@@ -95,12 +138,14 @@ module('Unit | Service | storage with native bookmarks', function(hooks) {
     assert.deepEqual(service.getTagListCache(), ['a', 'b']);
   });
 
-  test('Atomic gets no date, because it refuses one', async function(assert) {
+  test('new bookmarks become native ones on Atomic, with their date', async function(assert) {
     let session = fakeSession('atomic');
     let { service } = await this.start(session);
     await service.storeBookmark(Bookmark.create({ isNew: true, url, title: 'One' }));
 
-    assert.deepEqual(session.entries[0].record, { url, title: 'One' });
+    let { createdAt, ...record } = session.entries[0].record;
+    assert.equal(createdAt, new Date(createdAt).toISOString());
+    assert.deepEqual(record, { url, title: 'One' });
   });
 
   test('an address that native bookmarks can not hold goes to the archive', async function(assert) {
@@ -199,10 +244,34 @@ module('Unit | Service | storage with native bookmarks', function(hooks) {
     assert.equal(service.stayedCount, 1);
   });
 
-  test('bookmarks with a date are not offered for moving to Atomic', async function(assert) {
-    let { service } = await this.start(fakeSession('atomic'), [doc(url)]);
+  test('bookmarks move to Atomic with the date they were made', async function(assert) {
+    let { session, rows } = await atomicSession();
+    let { service, stored } = await this.start(session, [
+      doc(url, { tags: ['a'], updatedAt: '2026-02-01T10:00:00.000Z' }),
+      doc(url + '/offset', { createdAt: '2026-01-01T12:30:00+02:00' }),
+      doc(url + '/seconds', { createdAt: '2026-01-01T10:00:00Z' }),
+      doc(url + '/no-date', { createdAt: 'some day' }),
+      doc(url + '/thumbnail', { thumbnail: 'data:' })
+    ]);
+    assert.equal(service.movableCount, 4);
+    await service.moveToNative();
+    session.close();
 
-    assert.equal(service.movableCount, 0);
+    let dates = {};
+    rows.forEach(row => {
+      let address = row['https://atomicdata.dev/property/url'];
+      if (address) { dates[address] = row[ATOMIC + 'createdAt']; }
+    });
+    assert.deepEqual(dates, {
+      [url]: Date.UTC(2026, 0, 1, 10),
+      [url + '/offset']: Date.UTC(2026, 0, 1, 10, 30),
+      [url + '/seconds']: Date.UTC(2026, 0, 1, 10)
+    });
+    assert.deepEqual([...stored.keys()], ['id of ' + url + '/no-date', 'id of ' + url + '/thumbnail']);
+    assert.equal(service.stayedCount, 2);
+    let moved = service.archiveBookmarks.filterBy('isNative');
+    assert.equal(moved.findBy('url', url).createdAt, '2026-01-01T10:00:00.000Z');
+    assert.equal(moved.findBy('url', url + '/offset').createdAt, '2026-01-01T10:30:00.000Z');
   });
 
   test('shows what the storage refused, and offers no move while it can not be reached', async function(assert) {
