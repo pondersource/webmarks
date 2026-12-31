@@ -20,6 +20,14 @@ module.exports = function(environment) {
       }
     },
 
+    // Signing in to Linked Web Storage. The identity provider reads which
+    // addresses belong to this app from the client ID, public/lws-client.json.
+    lwsOpenID: {
+      issuer: process.env.LWS_ISSUER || 'https://lws.pondersource.com/',
+      clientId: process.env.LWS_CLIENT_ID || 'https://webmarks.pondersource.com/lws-client.json',
+      idTokenSigningAlg: 'ES256'
+    },
+
     APP: {
       // Here you can pass flags/options to your application instance
       // when it is created

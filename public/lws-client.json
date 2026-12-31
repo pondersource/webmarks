@@ -1,0 +1,12 @@
+{
+  "@context": "https://www.w3.org/ns/solid/oidc-context.jsonld",
+  "client_id": "https://webmarks.pondersource.com/lws-client.json",
+  "client_name": "Webmarks",
+  "client_uri": "https://webmarks.pondersource.com/",
+  "logo_uri": "https://webmarks.pondersource.com/icon_x128.png",
+  "redirect_uris": ["https://webmarks.pondersource.com/archive"],
+  "grant_types": ["authorization_code"],
+  "response_types": ["code"],
+  "scope": "openid",
+  "token_endpoint_auth_method": "none"
+}

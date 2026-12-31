@@ -5,9 +5,9 @@ provider icons. The NextGraph wallet server defaults to
 https://nextgraph.net. The same selected origin receives wallet consent and SDK
 requests. The choice survives the iframe handoff and the guest-export flow.
 
-- core: `remotestoragejs-2.0.0-beta.10-pondersource.15.tgz`; SHA-256
-  `2c96e4c374a2e328f506c2952c60e37a5c8bb9d4a3f3a67067a6627719425a9d`; source
-  `e1544b19610031fef3cda26774d9b55e0be090d8`.
+- core: `remotestoragejs-2.0.0-beta.10-pondersource.16.tgz`; SHA-256
+  `21327d55d37b9b3c75daa834e34fcac4e53323f49e10a8c912ac1f74bbc7a1d1`; source
+  `7943593491fa1234ab1395cdc78912ab13cd4d56`.
 - widget: `remotestorage-widget-1.8.2-pondersource.7.tgz`; SHA-256
   `6ad8639b37b191d5130a0d1e53e7fd73097f3f3209da5f3c125fb6d9907581ad`; source
   `ad040f3f52828a1a21b15dbb13e5926d21481f6a`.
