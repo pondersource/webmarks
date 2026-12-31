@@ -391,6 +391,7 @@ export default Service.extend(Evented, {
   setupConnectWidget() {
     const widget = new Widget(this.remoteStorage, {
       solidProviders: { allowAnyProvider: true },
+      lwsOpenID: { ...config.lwsOpenID, redirectUri: window.location.origin + '/archive' },
       domID: 'remotestorage-connect',
       redirectUri: window.location.href,
       modalBackdrop: true

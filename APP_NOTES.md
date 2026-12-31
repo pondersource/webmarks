@@ -36,3 +36,12 @@ removed after its native bookmark was read back complete. One with a thumbnail
 or with an address that is not http(s) has no complete native form and stays in
 the archive. The date it was made moves along, also on Atomic. The date of the
 last edit does not. The rules are in `app/utils/native-bookmarks.js`.
+
+## Signing in to Linked Web Storage
+
+People sign in at our own server, https://lws.pondersource.com
+(`lwsOpenID` in `config/environment.js`). That server reads
+`public/lws-client.json` from the live site to know where it may send people
+back to, so another address of the app cannot sign in. To try it locally, set
+`LWS_ISSUER` and `LWS_CLIENT_ID` while building, and serve a copy of that file
+with your local addresses.
