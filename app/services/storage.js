@@ -1,7 +1,7 @@
 import { Promise } from 'rsvp';
-import Service from '@ember/service';
+import Service, { inject as service } from '@ember/service';
 import Evented from '@ember/object/evented';
-import { run } from '@ember/runloop';
+import { next, run } from '@ember/runloop';
 import { computed, set } from '@ember/object';
 import { isEmpty, isPresent } from '@ember/utils';
 import config from 'webmarks/config/environment';
@@ -17,6 +17,8 @@ import { bookmarksSession } from '@pondersource/bookmarks-native/session';
 import { changedFields, hasMore, isMovable, isWebAddress, toProperties, toRecord } from '../utils/native-bookmarks';
 
 export default Service.extend(Evented, {
+
+  router: service(),
 
   remoteStorage: null,
   widget: null,
@@ -389,6 +391,20 @@ export default Service.extend(Evented, {
   },
 
   setupConnectWidget() {
+    // Finishing an LWS sign-in puts back the address the app was on. Ember fails
+    // when that happens before its router is done starting, so wait for it.
+    const { lws } = this.remoteStorage;
+    if (lws) {
+      const started = new Promise(resolve => this.router.one('routeDidChange', resolve));
+      const continueSignIn = lws.handleIncomingRedirect.bind(lws);
+      lws.handleIncomingRedirect = () => started.then(continueSignIn)
+        .finally(() => this.set('connecting', false));
+      if (RemoteStorage.LWS.isRedirect(window.location.href)) {
+        // rs.js says nothing about the connection yet, and the first page waits for that
+        next(this, 'trigger', 'connectionStateReady');
+      }
+    }
+
     const widget = new Widget(this.remoteStorage, {
       solidProviders: { allowAnyProvider: true },
       lwsOpenID: { ...config.lwsOpenID, redirectUri: window.location.origin + '/archive' },
